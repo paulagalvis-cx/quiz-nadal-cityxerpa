@@ -141,7 +141,6 @@ if (IS_HOST) {
   const H = $('#hmain');
   function render() {
     document.body.dataset.ph = S.phase;
-    $('#bNew').classList.toggle('hidden', S.phase !== 'lobby' && S.phase !== 'final');
     if (S.phase === 'lobby') return renderLobby();
     if (S.phase === 'question' || S.phase === 'reveal') return renderQ();
     if (S.phase === 'board') return renderBoard();
@@ -243,7 +242,7 @@ else {
   const BI = Math.min(Math.max(parseInt(P.get('b') || '0', 10) || 0, 0), BROKERS.length - 1);
   const KEY = 'cxq-p-' + ROOM;
   let me = ls.get(KEY) || { pid: rid(12), name: '' };
-  let st = null, endLocal = 0, sentQ = {}, joinTimer = null, ptick = null, celebrated = false;
+  let st = null, endLocal = 0, sentQ = {}, joinTimer = null, ptick = null, celebrated = false, finalAt = 0;
   const base = `cityxerpa-quiz/${ROOM}/`;
   const M = $('#pmain');
 
@@ -303,12 +302,14 @@ else {
       const L = t.last && t.last.q === st.qi ? t.last : null;
       const head = !L || !L.answered ? ['⌛', 'No heu respost a temps'] : L.ok ? ['✅', `Correcte! +${L.pts}`] : ['❌', 'Ui, no era aquesta'];
       setM(`<div class="badge">${head[0]}</div><div class="pbig">${esc(head[1])}</div>
-        ${ph === 'reveal' && st.opts ? `<div class="pmid">Resposta: ${esc(st.opts[st.correct])}</div>` : ''}
-        <div class="pscore">Aneu ${ordP(t.rank)} de ${st.nTeams} · ${t.score} punts</div>`);
+        ${ph === 'reveal' && st.opts ? `<div class="pmid">Resposta: ${esc(st.opts[st.correct])}</div>` : ''}`);
     } else if (ph === 'final') {
+      // el resultat es mostra al mòbil quan la pantalla ja ha revelat el podi (si no, faria spoiler)
+      if (!finalAt) { finalAt = Date.now(); setTimeout(renderP, 6000); }
+      if (Date.now() - finalAt < 5900) { setM(`<div class="badge">🥁</div><div class="pbig">I el guanyador és…</div><div class="pmid">Mireu la pantalla!</div>`); return; }
       const win = t.rank === 1;
-      setM(`<div class="badge">${win ? '🏆' : t.rank <= 3 ? '🎉' : '🎄'}</div><div class="pbig">${win ? 'Heu guanyat!' : `Heu quedat ${ordP(t.rank)}`}</div><div class="pscore">${t.score} punts</div><div class="pmid">Mireu la pantalla!</div>`);
-      if (win && !celebrated) { celebrated = true; setTimeout(() => confetti({ particleCount: 160, spread: 90, colors: BRAND, origin: { y: .6 } }), 5200); }
+      setM(`<div class="badge">${win ? '🏆' : t.rank <= 3 ? '🎉' : '🎄'}</div><div class="pbig">${win ? 'Heu guanyat!' : `Heu quedat ${ordP(t.rank)}`}</div><div class="pscore">${t.score} punts</div>`);
+      if (win && !celebrated) { celebrated = true; confetti({ particleCount: 160, spread: 90, colors: BRAND, origin: { y: .6 } }); }
     }
   }
 
