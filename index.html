@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Quant saps de CityXerpa?</title>
+<meta name="theme-color" content="#F15657">
+<link rel="icon" href="assets/isotip-primary.svg">
+<style>
+@font-face{font-family:Metropolis;src:url(assets/fonts/Metropolis-Regular.woff2) format("woff2");font-weight:400}
+@font-face{font-family:Metropolis;src:url(assets/fonts/Metropolis-SemiBold.woff2) format("woff2");font-weight:600}
+@font-face{font-family:Metropolis;src:url(assets/fonts/Metropolis-Bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:Metropolis;src:url(assets/fonts/Metropolis-ExtraBold.woff2) format("woff2");font-weight:800}
+:root{--red:#F15657;--red-d:#D31213;--ink:#3B3B3A;--cream:#F4EDE7;--white:#fff;--blue:#435C87;--green:#229E87;--gold:#DFA55A;--r:28px}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font-family:Metropolis,Montserrat,Arial,sans-serif;background:var(--red);color:var(--white);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0}
+.hidden{display:none!important}
+#conn{position:fixed;top:14px;right:16px;width:12px;height:12px;border-radius:50%;background:var(--gold);z-index:50;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+#conn.ok{background:#3ddc97}#conn.bad{background:#ff2d2d}
+.view{position:fixed;inset:0;display:flex;flex-direction:column}
+.curve{position:fixed;pointer-events:none;opacity:.9;z-index:0}
+.logo{height:clamp(28px,4vh,48px)}
+.pin{height:clamp(36px,6vh,64px)}
+.btn{background:var(--white);color:var(--red-d);font-weight:800;border-radius:999px;padding:18px 40px;font-size:clamp(18px,1.6vw,26px);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:#fff;box-shadow:none;border:2px solid rgba(255,255,255,.6);padding:10px 20px;font-size:15px;font-weight:600}
+.shape{width:1em;height:1em;flex:none}
+.c0{background:var(--red-d)}.c1{background:var(--blue)}.c2{background:var(--gold)}.c3{background:var(--green)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- PANTALLA ---------- */
+#host{padding:3vh 4vw;gap:2vh}
+.hbar{display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative;z-index:1}
+.hmain{flex:1;display:flex;position:relative;z-index:1}
+/* lobby */
+.lobby{flex:1;display:grid;grid-template-columns:1.2fr 1fr;gap:4vw;align-items:center}
+.lobby h1{font-size:clamp(44px,6.4vw,112px);line-height:.98;font-weight:800;letter-spacing:-.02em}
+.lobby p.lead{font-size:clamp(18px,1.7vw,30px);margin-top:2.4vh;font-weight:600;opacity:.95}
+.qrcard{background:var(--white);color:var(--ink);border-radius:40px;padding:3.2vh 3vw;display:flex;flex-direction:column;align-items:center;gap:1.6vh;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.qrcard b{font-size:clamp(18px,1.6vw,28px);font-weight:800;color:var(--red-d)}
+#qr{width:min(34vh,26vw);aspect-ratio:1}
+#qr svg{width:100%;height:100%;display:block}
+.joinurl{font-size:clamp(11px,.9vw,15px);opacity:.75;word-break:break-all;text-align:center}
+.teams{display:flex;flex-wrap:wrap;gap:12px;margin-top:3vh}
+.chip{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);border-radius:999px;padding:10px 20px;font-weight:700;font-size:clamp(16px,1.4vw,24px);animation:pop .4s ease}
+.chip:hover{text-decoration:line-through}
+.count{margin-top:2vh;font-weight:600;font-size:clamp(16px,1.3vw,22px);opacity:.9}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+/* question */
+.qwrap{flex:1;display:flex;flex-direction:column;gap:3vh}
+.qhead{display:flex;align-items:center;gap:3vw}
+.qcard{flex:1;background:var(--white);color:var(--ink);border-radius:36px;padding:3.2vh 3vw;font-weight:800;font-size:clamp(26px,3.2vw,58px);line-height:1.12;min-height:22vh;display:flex;align-items:center}
+.timer{width:clamp(110px,11vw,190px);aspect-ratio:1;position:relative;flex:none}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(36px,4vw,72px)}
+.answers{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2vh 1.6vw}
+.ans{border-radius:28px;display:flex;align-items:center;gap:1.4vw;padding:2vh 2vw;font-weight:700;font-size:clamp(20px,2.2vw,40px);line-height:1.1;position:relative;overflow:hidden;transition:opacity .4s,transform .4s}
+.ans .shape{font-size:clamp(28px,2.6vw,48px)}
+.ans .n{margin-left:auto;font-weight:800;background:rgba(255,255,255,.25);border-radius:999px;padding:6px 18px;font-size:.8em}
+.ans.dim{opacity:.28;transform:scale(.97)}
+.ans.win{box-shadow:0 0 0 6px #fff,0 18px 40px rgba(0,0,0,.25);transform:scale(1.02)}
+.qfoot{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:clamp(16px,1.4vw,24px)}
+/* board */
+.board{flex:1;display:flex;flex-direction:column;gap:1.6vh;max-width:1200px;width:100%;margin:0 auto}
+.board h2{font-size:clamp(32px,4vw,72px);font-weight:800;margin-bottom:1vh}
+.row{display:grid;grid-template-columns:3.5em 1fr auto;align-items:center;gap:1.4vw;background:var(--white);color:var(--ink);border-radius:24px;padding:1.6vh 2vw;font-size:clamp(20px,2vw,36px);font-weight:700;animation:slide .5s ease both}
+.row .pos{font-weight:800;color:var(--red-d)}
+.row .sc{font-weight:800}
+.row .gain{color:var(--green);font-size:.7em;margin-right:1vw}
+@keyframes slide{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+/* final */
+.final{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3vh}
+.final h2{font-size:clamp(30px,3.4vw,60px);font-weight:800;text-align:center}
+.winner{font-size:clamp(48px,7.5vw,140px);font-weight:800;line-height:1;text-align:center;letter-spacing:-.02em;opacity:0;transform:scale(.4);transition:all .9s cubic-bezier(.2,1.6,.4,1)}
+.winner.on{opacity:1;transform:none}
+.podium{display:flex;align-items:flex-end;gap:2vw;width:min(1100px,92vw)}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.step .nm{font-weight:800;font-size:clamp(18px,2vw,34px);text-align:center;opacity:0;transition:opacity .6s .5s}
+.step .pt{font-weight:600;opacity:0;transition:opacity .6s .7s;font-size:clamp(14px,1.3vw,22px)}
+.step .blk{width:100%;background:var(--white);color:var(--red-d);border-radius:28px 28px 0 0;display:grid;place-items:center;font-weight:800;font-size:clamp(40px,5vw,96px);height:0;transition:height 1.2s cubic-bezier(.2,.9,.3,1);overflow:hidden}
+.step.on .nm,.step.on .pt{opacity:1}
+.rest{display:flex;gap:2vw;font-weight:600;font-size:clamp(14px,1.3vw,22px);opacity:.9;min-height:1.5em}
+.hint{font-size:13px;opacity:.7}
+
+/* ---------- MÒBIL ---------- */
+#player{padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));align-items:center;justify-content:center;text-align:center;gap:20px}
+#player .top{position:absolute;top:18px;left:20px;right:44px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}
+.pbig{font-size:30px;font-weight:800;line-height:1.1}
+.pmid{font-size:18px;font-weight:600;opacity:.95;line-height:1.35}
+form#joinf{display:flex;flex-direction:column;gap:14px;width:100%;max-width:380px}
+form#joinf input{font:inherit;font-size:20px;font-weight:700;border:0;border-radius:18px;padding:18px;text-align:center;color:var(--ink)}
+form#joinf input:focus{outline:4px solid rgba(255,255,255,.6)}
+.pans{position:absolute;inset:64px 14px max(14px,env(safe-area-inset-bottom));display:grid;grid-template-rows:auto repeat(4,1fr);gap:12px}
+.pans .pq{font-weight:700;font-size:17px;line-height:1.25;padding:0 4px}
+.pans button{border-radius:22px;color:#fff;font-weight:700;font-size:19px;display:flex;align-items:center;gap:14px;padding:12px 18px;text-align:left;line-height:1.15}
+.pans button .shape{font-size:30px}
+.pans button:active{transform:scale(.97)}
+.badge{font-size:64px;line-height:1}
+.pscore{background:rgba(255,255,255,.18);border-radius:999px;padding:10px 22px;font-weight:700;font-size:18px}
+.ptimer{font-size:15px;font-weight:700;opacity:.9}
+</style>
+</head>
+<body>
+<div id="conn" title="Connexió"></div>
+
+<!-- PANTALLA (ordinador) -->
+<div id="host" class="view hidden">
+  <svg class="curve" style="right:-6vw;top:-10vh;width:48vw;height:70vh" viewBox="0 0 400 500" fill="none"><path d="M380 -10 C 420 140, 260 160, 250 230 C 240 300, 330 300, 300 360 C 260 440, 120 380, 60 520" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+  <div class="hbar">
+    <img class="logo" src="assets/logo-white.svg" alt="CityXerpa">
+    <div style="display:flex;gap:12px;align-items:center">
+      <span class="hint" id="hkeys">Espai o fletxa → per avançar</span>
+      <button class="btn ghost" id="bNew">Nova partida</button>
+    </div>
+  </div>
+  <div class="hmain" id="hmain"></div>
+</div>
+
+<!-- MÒBIL (participants) -->
+<div id="player" class="view hidden">
+  <div class="top"><span id="pteam"></span><span id="pinfo"></span></div>
+  <div id="pmain" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:18px"></div>
+</div>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/confetti.browser.js"></script>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
