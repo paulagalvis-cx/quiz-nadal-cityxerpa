@@ -67,7 +67,8 @@ if (IS_HOST) {
     bTimer = setTimeout(() => { if (!up && S.phase === 'lobby') { start((bi + 1) % BROKERS.length); render(); } }, 7000);
   }
   const joinUrl = () => `${location.origin}${location.pathname}?r=${S.room}&b=${S.bi}` + (P.get('bu') ? '&bu=' + encodeURIComponent(P.get('bu')) : '');
-  const teamList = () => Object.entries(S.teams).map(([pid, t]) => ({ pid, ...t })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  // en cas d'empat a punts: més encerts i, després, menys temps total de resposta
+  const teamList = () => Object.entries(S.teams).map(([pid, t]) => ({ pid, ...t })).sort((a, b) => b.score - a.score || (b.hits || 0) - (a.hits || 0) || (a.tms || 0) - (b.tms || 0) || a.name.localeCompare(b.name));
   const remain = () => Math.max(0, S.qStart + S.dur - Date.now());
 
   function pub() {
@@ -116,6 +117,7 @@ if (IS_HOST) {
       const ok = !!an && q.opts[an.a].ok;
       const pts = ok ? Math.round(1000 * (1 - Math.min(an.ms, S.dur) / S.dur / 2)) : 0;
       t.score += pts; t.last = { q: S.qi, ok, pts, answered: !!an };
+      t.hits = (t.hits || 0) + (ok ? 1 : 0); t.tms = (t.tms || 0) + (an ? Math.min(an.ms, S.dur) : S.dur);
     }
     S.counts = counts; S.phase = 'reveal'; save(); pub(); render();
   }
@@ -149,14 +151,18 @@ if (IS_HOST) {
   function renderLobby() {
     const list = teamList();
     H.innerHTML = `<div class="lobby">
-      <div>
+      <div class="hero">
         <h1>Quant saps de CityXerpa?</h1>
+        <img class="sleigh" src="assets/trineu.png?v=3" alt="">
         <p class="lead">Un mòbil per equip: escanegeu el QR, poseu el nom de l'equip i espereu que comenci el joc.</p>
-        <div class="teams">${list.map((t) => `<span class="chip" data-pid="${esc(t.pid)}" title="Clica per treure'l">${esc(t.name)}</span>`).join('')}</div>
-        ${list.length ? `<div class="count"><b>${list.length}</b>${list.length === 1 ? 'equip connectat' : 'equips connectats'}</div>` : '<div class="count wait">Esperant equips…</div>'}
-        <div style="margin-top:3vh"><button class="btn" id="bStart" ${list.length ? '' : 'disabled style="opacity:.5"'}>Comencem!</button></div>
+        <p class="rule">🏆 Guanya qui més encerta i més ràpid respon!</p>
       </div>
-      <div class="qrcard"><b>Escaneja i juga</b><div id="qr"></div></div>
+      <div class="join">
+        <div class="qrcard"><b>Escaneja i juga</b><div id="qr"></div></div>
+        ${list.length ? `<div class="count"><b>${list.length}</b>${list.length === 1 ? 'equip connectat' : 'equips connectats'}</div>` : '<div class="count wait">Esperant equips…</div>'}
+        <div class="teams">${list.map((t) => `<span class="chip" data-pid="${esc(t.pid)}" title="Clica per treure'l">${esc(t.name)}</span>`).join('')}</div>
+        <button class="btn" id="bStart" ${list.length ? '' : 'disabled style="opacity:.5"'}>Comencem!</button>
+      </div>
     </div>`;
     const qr = qrcode(0, 'M'); qr.addData(joinUrl()); qr.make();
     $('#qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
@@ -173,7 +179,7 @@ if (IS_HOST) {
     H.innerHTML = `<div class="qwrap">
       <div class="qhead">
         <div class="qcard">${esc(q.q)}</div>
-        <div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" stroke="rgba(255,255,255,.3)" stroke-width="10" fill="none"/><circle id="arc" cx="60" cy="60" r="${R}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><span id="tnum">${rev ? '✓' : Math.ceil(remain() / 1000)}</span></div>
+        <div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" stroke="rgba(255,255,255,.3)" stroke-width="10" fill="none"/><circle id="arc" cx="60" cy="60" r="${R}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>${rev ? '<div class="ok"><img src="assets/ma-yeti.png" alt=""></div>' : `<span id="tnum">${Math.ceil(remain() / 1000)}</span>`}</div>
       </div>
       <div class="answers">${q.opts.map((o, i) => `<div class="ans c${i} ${rev ? (o.ok ? 'win' : 'dim') : ''}">${SHAPES[i]}<span>${esc(o.t)}</span>${rev ? `<span class="n">${S.counts[i]}</span>` : ''}</div>`).join('')}</div>
       <div class="qfoot"><span>Pregunta ${S.qi + 1} de ${S.qs.length}</span><span id="acount"></span><button class="btn" id="bNext">${rev ? (S.qi + 1 >= S.qs.length ? 'Resultat final!' : 'Veure el rànquing') : 'Mostrar resposta'}</button></div>
@@ -189,7 +195,7 @@ if (IS_HOST) {
         if (r <= 0) { clearInterval(tick); reveal(); }
       }, 150);
     } else {
-      const a = $('#arc'); if (a) a.setAttribute('stroke-dashoffset', String(C));
+      const a = $('#arc'); if (a) a.setAttribute('stroke-dashoffset', '0');
     }
   }
   function renderCount() {

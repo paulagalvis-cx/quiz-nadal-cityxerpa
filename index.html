@@ -38,17 +38,22 @@ body[data-ph=board] .logo.light{display:none}body[data-ph=board] .logo.dark{disp
 .hbar{display:flex;align-items:center;justify-content:space-between;gap:24px;position:relative;z-index:1}
 .hmain{flex:1;display:flex;position:relative;z-index:1}
 /* lobby */
-.lobby{flex:1;display:grid;grid-template-columns:1.2fr 1fr;gap:4vw;align-items:center}
-.lobby h1{font-size:clamp(44px,6.4vw,112px);line-height:.98;font-weight:800;letter-spacing:-.02em}
-.lobby p.lead{font-size:clamp(18px,1.7vw,30px);margin-top:2.4vh;font-weight:600;opacity:.95}
-.qrcard{justify-self:center;width:min(50vh,34vw);background:var(--cream);color:var(--ink);border-radius:36px;padding:3vh;display:flex;flex-direction:column;align-items:center;gap:1.4vh;box-shadow:0 20px 60px rgba(0,0,0,.18)}
+.lobby{flex:1;display:grid;grid-template-columns:1.15fr .85fr;gap:5vw;align-items:center}
+.lobby .hero{display:flex;flex-direction:column;gap:2.6vh}
+.lobby h1{font-size:clamp(40px,5.2vw,96px);line-height:.98;font-weight:800;letter-spacing:-.02em}
+.lobby .sleigh{width:100%;height:auto;max-height:26vh;object-fit:contain;object-position:left;animation:fly 3.2s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+.lobby p.lead{font-size:clamp(17px,1.5vw,26px);font-weight:600;line-height:1.3;max-width:34em}
+.lobby .rule{align-self:flex-start;background:var(--cream);color:var(--ink);border-radius:18px;padding:12px 22px;font-weight:800;font-size:clamp(17px,1.5vw,26px)}
+.join{display:flex;flex-direction:column;align-items:center;gap:2.2vh}
+.qrcard{width:min(40vh,28vw);background:var(--cream);color:var(--ink);border-radius:36px;padding:2.6vh;display:flex;flex-direction:column;align-items:center;gap:1.2vh;box-shadow:0 20px 60px rgba(0,0,0,.18)}
 .qrcard b{font-size:clamp(20px,1.8vw,32px);font-weight:800;color:var(--red)}
 #qr{width:100%;aspect-ratio:1}
 #qr svg{width:100%;height:100%;display:block}
-.teams{display:flex;flex-wrap:wrap;gap:12px;margin-top:3vh}
-.chip{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);border-radius:999px;padding:10px 20px;font-weight:700;font-size:clamp(16px,1.4vw,24px);animation:pop .4s ease}
+.teams{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:100%}
+.chip{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 18px;font-weight:700;font-size:clamp(15px,1.2vw,22px);animation:pop .4s ease}
 .chip:hover{text-decoration:line-through}
-.count{margin-top:3vh;display:inline-flex;align-items:center;gap:14px;background:var(--cream);color:var(--ink);border-radius:999px;padding:10px 26px 10px 12px;font-weight:700;font-size:clamp(16px,1.4vw,24px)}
+.count{display:inline-flex;align-items:center;gap:14px;background:var(--cream);color:var(--ink);border-radius:999px;padding:8px 24px 8px 10px;font-weight:700;font-size:clamp(16px,1.3vw,22px)}
 .count b{background:var(--red);color:#fff;border-radius:999px;min-width:2em;height:2em;display:grid;place-items:center;font-size:1.2em;font-weight:800}
 .count.wait{background:rgba(255,255,255,.18);color:#fff;padding:12px 26px}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
@@ -59,6 +64,9 @@ body[data-ph=board] .logo.light{display:none}body[data-ph=board] .logo.dark{disp
 .timer{width:clamp(110px,11vw,190px);aspect-ratio:1;position:relative;flex:none}
 .timer svg{width:100%;height:100%;transform:rotate(-90deg)}
 .timer span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(36px,4vw,72px)}
+.timer .ok{position:absolute;inset:11%;border-radius:50%;overflow:hidden;animation:okpop .6s cubic-bezier(.2,1.6,.4,1) both}
+.timer .ok img{position:absolute;width:112%;left:-22%;bottom:-40%}
+@keyframes okpop{from{transform:scale(.3) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 .answers{flex:.8;display:grid;grid-template-columns:1fr 1fr;gap:2vh 1.6vw}
 .ans{border-radius:28px;display:flex;align-items:center;gap:1.2vw;padding:1.8vh 2vw;font-weight:700;font-size:clamp(17px,1.7vw,30px);line-height:1.1;position:relative;overflow:hidden;transition:opacity .4s,transform .4s}
 .ans .shape{font-size:clamp(22px,2vw,36px)}
@@ -129,7 +137,7 @@ form#joinf input:focus{outline:4px solid rgba(255,255,255,.6)}
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/confetti.browser.js"></script>
-<script src="questions.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="questions.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
