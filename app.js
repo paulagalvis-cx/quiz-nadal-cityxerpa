@@ -28,7 +28,8 @@ function connect(url, onMsg, onUp) {
   c.on('message', (t, m) => { let d; try { d = JSON.parse(m.toString()); } catch (e) { return; } onMsg(t, d); });
   return c;
 }
-const ord = (n) => n + 'è';
+const ord = (n) => ({ 1: '1r', 2: '2n', 3: '3r', 4: '4t' }[n] || n + 'è');
+const ordP = (n) => ({ 1: '1rs', 2: '2ns', 3: '3rs', 4: '4ts' }[n] || n + 'ns');
 
 /* =====================================================================
    PANTALLA
@@ -78,7 +79,7 @@ if (IS_HOST) {
       v: 1, phase: S.phase, qi: S.qi, total: S.qs.length, nTeams: list.length,
       teams: list.map((t) => ({ pid: t.pid, name: t.name, score: t.score, rank: ranks[t.pid], last: t.last || null })),
     };
-    if (S.phase === 'question' && q) { st.q = q.q; st.opts = q.opts.map((o) => o.t); st.remain = remain(); st.answered = Object.keys(S.answers); }
+    if (S.phase === 'question' && q) { st.q = q.q; st.opts = q.opts.map((o) => o.t); st.remain = remain(); st.dur = S.dur; st.answered = Object.keys(S.answers); }
     if (S.phase === 'reveal' && q) { st.q = q.q; st.opts = q.opts.map((o) => o.t); st.correct = q.opts.findIndex((o) => o.ok); }
     client.publish(base(S.room) + 'state', JSON.stringify(st), { qos: 1, retain: true });
   }
@@ -121,7 +122,8 @@ if (IS_HOST) {
   function next() {
     if (S.phase === 'lobby') { if (Object.keys(S.teams).length) startQ(0); return; }
     if (S.phase === 'question') { reveal(); return; }
-    if (S.phase === 'reveal') { S.phase = 'board'; save(); pub(); render(); return; }
+    // després de l'última pregunta no es mostra el rànquing: es va directe al resultat final
+    if (S.phase === 'reveal') { S.phase = S.qi + 1 >= S.qs.length ? 'final' : 'board'; save(); pub(); render(); return; }
     if (S.phase === 'board') {
       if (S.qi + 1 < S.qs.length) startQ(S.qi + 1);
       else { S.phase = 'final'; save(); pub(); render(); }
@@ -138,6 +140,7 @@ if (IS_HOST) {
 
   const H = $('#hmain');
   function render() {
+    document.body.dataset.ph = S.phase;
     $('#bNew').classList.toggle('hidden', S.phase !== 'lobby' && S.phase !== 'final');
     if (S.phase === 'lobby') return renderLobby();
     if (S.phase === 'question' || S.phase === 'reveal') return renderQ();
@@ -151,10 +154,10 @@ if (IS_HOST) {
         <h1>Quant saps de CityXerpa?</h1>
         <p class="lead">Un mòbil per equip: escanegeu el QR, poseu el nom de l'equip i espereu que comenci el joc.</p>
         <div class="teams">${list.map((t) => `<span class="chip" data-pid="${esc(t.pid)}" title="Clica per treure'l">${esc(t.name)}</span>`).join('')}</div>
-        <p class="count">${list.length ? `${list.length} ${list.length === 1 ? 'equip connectat' : 'equips connectats'}` : 'Esperant equips…'}</p>
+        ${list.length ? `<div class="count"><b>${list.length}</b>${list.length === 1 ? 'equip connectat' : 'equips connectats'}</div>` : '<div class="count wait">Esperant equips…</div>'}
         <div style="margin-top:3vh"><button class="btn" id="bStart" ${list.length ? '' : 'disabled style="opacity:.5"'}>Comencem!</button></div>
       </div>
-      <div class="qrcard"><b>Escaneja i juga</b><div id="qr"></div><div class="joinurl">${esc(joinUrl())}</div></div>
+      <div class="qrcard"><b>Escaneja i juga</b><div id="qr"></div></div>
     </div>`;
     const qr = qrcode(0, 'M'); qr.addData(joinUrl()); qr.make();
     $('#qr').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
@@ -174,7 +177,7 @@ if (IS_HOST) {
         <div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" stroke="rgba(255,255,255,.3)" stroke-width="10" fill="none"/><circle id="arc" cx="60" cy="60" r="${R}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><span id="tnum">${rev ? '✓' : Math.ceil(remain() / 1000)}</span></div>
       </div>
       <div class="answers">${q.opts.map((o, i) => `<div class="ans c${i} ${rev ? (o.ok ? 'win' : 'dim') : ''}">${SHAPES[i]}<span>${esc(o.t)}</span>${rev ? `<span class="n">${S.counts[i]}</span>` : ''}</div>`).join('')}</div>
-      <div class="qfoot"><span>Pregunta ${S.qi + 1} de ${S.qs.length}</span><span id="acount"></span><button class="btn" id="bNext">${rev ? 'Veure el rànquing' : 'Mostrar resposta'}</button></div>
+      <div class="qfoot"><span>Pregunta ${S.qi + 1} de ${S.qs.length}</span><span id="acount"></span><button class="btn" id="bNext">${rev ? (S.qi + 1 >= S.qs.length ? 'Resultat final!' : 'Veure el rànquing') : 'Mostrar resposta'}</button></div>
     </div>`;
     $('#bNext').addEventListener('click', next);
     renderCount();
@@ -199,7 +202,7 @@ if (IS_HOST) {
     const list = teamList();
     const last = S.qi + 1 >= S.qs.length;
     H.innerHTML = `<div class="board">
-      <h2>${last ? 'Abans del resultat final…' : 'Rànquing'}</h2>
+      <h2>Rànquing</h2>
       ${list.slice(0, 6).map((t, i) => `<div class="row" style="animation-delay:${i * 90}ms"><span class="pos">${ord(i + 1)}</span><span>${esc(t.name)}</span><span><span class="gain">${t.last && t.last.pts ? '+' + t.last.pts : ''}</span><span class="sc">${t.score}</span></span></div>`).join('')}
       <div style="margin-top:2vh;display:flex;justify-content:flex-end"><button class="btn" id="bNext">${last ? 'Resultat final!' : 'Següent pregunta'}</button></div>
     </div>`;
@@ -257,9 +260,14 @@ else {
   }
   const mine = () => st && st.teams && st.teams.find((t) => t.pid === me.pid);
 
+  let lastHtml = '';
+  // només repinta si el contingut canvia (si no, esborraria el que s'està escrivint)
+  function setM(html) { if (html === lastHtml) return false; lastHtml = html; M.innerHTML = html; return true; }
   function renderJoin() {
     $('#pteam').textContent = ''; $('#pinfo').textContent = '';
-    M.innerHTML = `<img class="pin" src="assets/isotip-white.svg" alt="">
+    if ($('#joinf')) return;
+    lastHtml = '';
+    M.innerHTML = `<img class="pin" src="assets/logo-mark-white.png" alt="">
       <div class="pbig">Quant saps de CityXerpa?</div>
       <form id="joinf"><input id="tn" maxlength="28" placeholder="Nom de l'equip" autocomplete="off" required><button class="btn" type="submit">Entrar</button></form>`;
     $('#joinf').addEventListener('submit', (e) => {
@@ -271,35 +279,35 @@ else {
   }
 
   function renderP() {
-    clearInterval(ptick);
     if (!me.name) return renderJoin();
     $('#pteam').textContent = me.name;
     const t = mine();
     $('#pinfo').textContent = t ? `${t.score} punts` : '';
-    if (!st) { M.innerHTML = `<img class="pin" src="assets/isotip-white.svg" alt=""><div class="pmid">Connectant…</div>`; return; }
-    if (!t) { M.innerHTML = `<img class="pin" src="assets/isotip-white.svg" alt=""><div class="pmid">Entrant a la partida…</div>`; return; }
+    if (!st) { setM(`<img class="pin" src="assets/logo-mark-white.png" alt=""><div class="pmid">Connectant…</div>`); return; }
+    if (!t) { setM(`<img class="pin" src="assets/logo-mark-white.png" alt=""><div class="pmid">Entrant a la partida…</div>`); return; }
     const ph = st.phase;
     if (ph === 'lobby') {
-      M.innerHTML = `<div class="badge">🎄</div><div class="pbig">Ja hi sou!</div><div class="pmid">Mireu la pantalla: el joc comença d'aquí a una estona.<br>${st.nTeams} equips connectats</div>`;
+      setM(`<div class="badge">🎄</div><div class="pbig">Ja hi sou!</div><div class="pmid">El joc comença d'aquí a una estona.<br>${st.nTeams} equips connectats</div>`);
     } else if (ph === 'question') {
       const done = sentQ[st.qi] !== undefined || (st.answered || []).includes(me.pid);
       if (done) {
-        M.innerHTML = `<div class="badge">⏳</div><div class="pbig">Resposta enviada!</div><div class="pmid">Esperem la resta d'equips…</div>`;
-      } else {
-        M.innerHTML = `<div class="pans"><div class="pq">${esc(st.q)}<div class="ptimer" id="pt"></div></div>${(st.opts || []).map((o, i) => `<button class="c${i}" data-a="${i}">${SHAPES[i]}<span>${esc(o)}</span></button>`).join('')}</div>`;
+        setM(`<div class="badge">⏳</div><div class="pbig">Resposta enviada!</div><div class="pmid">Esperem la resta d'equips…</div>`);
+      } else if (setM(`<div class="pans" data-q="${st.qi}"><div class="pq">${esc(st.q)}</div><div class="pbar"><i><b id="pb"></b></i><span id="pt"></span></div>${(st.opts || []).map((o, i) => `<button class="c${i}" data-a="${i}">${SHAPES[i]}<span>${esc(o)}</span></button>`).join('')}</div>`)) {
         M.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => answer(+b.dataset.a)));
-        const upd = () => { const el = $('#pt'); if (el) el.textContent = `${Math.max(0, Math.ceil((endLocal - Date.now()) / 1000))} s`; };
+        clearInterval(ptick);
+        const dur = st.dur || 20000;
+        const upd = () => { const r = Math.max(0, endLocal - Date.now()); const el = $('#pt'); if (el) el.textContent = `${Math.ceil(r / 1000)} s`; const b = $('#pb'); if (b) b.style.width = `${(r / dur) * 100}%`; };
         upd(); ptick = setInterval(upd, 250);
       }
     } else if (ph === 'reveal' || ph === 'board') {
       const L = t.last && t.last.q === st.qi ? t.last : null;
       const head = !L || !L.answered ? ['⌛', 'No heu respost a temps'] : L.ok ? ['✅', `Correcte! +${L.pts}`] : ['❌', 'Ui, no era aquesta'];
-      M.innerHTML = `<div class="badge">${head[0]}</div><div class="pbig">${esc(head[1])}</div>
+      setM(`<div class="badge">${head[0]}</div><div class="pbig">${esc(head[1])}</div>
         ${ph === 'reveal' && st.opts ? `<div class="pmid">Resposta: ${esc(st.opts[st.correct])}</div>` : ''}
-        <div class="pscore">Aneu ${ord(t.rank)} de ${st.nTeams} · ${t.score} punts</div>`;
+        <div class="pscore">Aneu ${ordP(t.rank)} de ${st.nTeams} · ${t.score} punts</div>`);
     } else if (ph === 'final') {
       const win = t.rank === 1;
-      M.innerHTML = `<div class="badge">${win ? '🏆' : t.rank <= 3 ? '🎉' : '🎄'}</div><div class="pbig">${win ? 'Heu guanyat!' : `Heu quedat ${ord(t.rank)}`}</div><div class="pscore">${t.score} punts</div><div class="pmid">Mireu la pantalla!</div>`;
+      setM(`<div class="badge">${win ? '🏆' : t.rank <= 3 ? '🎉' : '🎄'}</div><div class="pbig">${win ? 'Heu guanyat!' : `Heu quedat ${ordP(t.rank)}`}</div><div class="pscore">${t.score} punts</div><div class="pmid">Mireu la pantalla!</div>`);
       if (win && !celebrated) { celebrated = true; setTimeout(() => confetti({ particleCount: 160, spread: 90, colors: BRAND, origin: { y: .6 } }), 5200); }
     }
   }
