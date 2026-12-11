@@ -153,7 +153,7 @@ if (IS_HOST) {
     H.innerHTML = `<div class="lobby">
       <div class="hero">
         <h1>Quant saps de CityXerpa?</h1>
-        <img class="sleigh" src="assets/trineu.png?v=3" alt="">
+        <img class="sleigh" src="trineu.png?v=3" alt="">
         <p class="lead">Un mòbil per equip: escanegeu el QR, poseu el nom de l'equip i espereu que comenci el joc.</p>
         <p class="rule">🏆 Guanya qui més encerta i més ràpid respon!</p>
       </div>
@@ -179,7 +179,7 @@ if (IS_HOST) {
     H.innerHTML = `<div class="qwrap">
       <div class="qhead">
         <div class="qcard">${esc(q.q)}</div>
-        <div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" stroke="rgba(255,255,255,.3)" stroke-width="10" fill="none"/><circle id="arc" cx="60" cy="60" r="${R}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>${rev ? '<div class="ok"><img src="assets/ma-yeti.png" alt=""></div>' : `<span id="tnum">${Math.ceil(remain() / 1000)}</span>`}</div>
+        <div class="timer"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" stroke="rgba(255,255,255,.3)" stroke-width="10" fill="none"/><circle id="arc" cx="60" cy="60" r="${R}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>${rev ? '<div class="ok"><img src="ma-yeti.png" alt=""></div>' : `<span id="tnum">${Math.ceil(remain() / 1000)}</span>`}</div>
       </div>
       <div class="answers">${q.opts.map((o, i) => `<div class="ans c${i} ${rev ? (o.ok ? 'win' : 'dim') : ''}">${SHAPES[i]}<span>${esc(o.t)}</span>${rev ? `<span class="n">${S.counts[i]}</span>` : ''}</div>`).join('')}</div>
       <div class="qfoot"><span>Pregunta ${S.qi + 1} de ${S.qs.length}</span><span id="acount"></span><button class="btn" id="bNext">${rev ? (S.qi + 1 >= S.qs.length ? 'Resultat final!' : 'Veure el rànquing') : 'Mostrar resposta'}</button></div>
